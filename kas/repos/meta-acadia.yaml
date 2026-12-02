@@ -1,0 +1,16 @@
+header:
+  version: 14
+
+repos:
+  # Project layer, now hosted in its own upstream repo and fetched by kas
+  # into meta/meta-acadia as a nested clone (same pattern as Zion/Arches).
+  # See docs/Acadia/Acadia-OS.md for the layer structure.
+  meta-acadia:
+    url: https://github.com/soccentric-acadia/meta-acadia.git
+    branch: develop
+    # OS-031: pinned — a build takes exactly this layer revision, never
+    # whatever develop happens to be. Bump together with the layer commit.
+    commit: 249c6af2dc4b15c758ed38ed31fdfc8a799eed53
+    path: meta/meta-acadia
+    layers:
+      .:

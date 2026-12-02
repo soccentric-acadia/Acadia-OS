@@ -1,0 +1,11 @@
+header:
+  version: 14
+
+repos:
+  meta-swupdate:
+    url: https://github.com/sbabic/meta-swupdate
+    branch: scarthgap
+    # Pin to a specific commit (issue #23).  Update via scripts/pin-layers.sh
+    # after a 'make build rpi5' end-to-end run validates the new SHA.
+    commit: cb709b865a56be48cb17cbad149b69f793f3888b
+    path: layers/meta-swupdate

@@ -1,0 +1,19 @@
+header:
+  version: 14
+
+repos:
+  meta-openembedded:
+    url: https://github.com/openembedded/meta-openembedded
+    branch: scarthgap
+    # Pin to a specific commit (issue #23).  Update via scripts/pin-layers.sh
+    # after a 'make build rpi5' end-to-end run validates the new SHA.
+    commit: d8cc4e44001c7257273d290ce8c4496e93d32841
+    path: layers/meta-openembedded
+    layers:
+      meta-oe:
+      meta-python:
+      meta-networking:
+      meta-multimedia:
+      # meta-filesystems provides owfs (1-Wire) used by the sensor stack
+      # (task.md GPIO/Sensors/Industrial IO).
+      meta-filesystems:
