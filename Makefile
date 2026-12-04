@@ -11,7 +11,7 @@
 #   KAS_IMAGE  = $(BOARD)-kas:latest
 #   SDK_IMAGE  = $(BOARD)-sdk:latest
 #   ESDK_IMAGE = $(BOARD)-esdk:latest
-.DEFAULT_GOAL := all
+.DEFAULT_GOAL := help
 
 KAS_IMAGE        ?= $(BOARD)-kas:latest
 SDK_IMAGE        ?= $(BOARD)-sdk:latest
