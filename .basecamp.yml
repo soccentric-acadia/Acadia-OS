@@ -1,21 +1,10 @@
 # Basecamp pipeline. Stages run in order; the first failure stops the run.
+# Runs on a stock Ubuntu with make and Docker installed and the user in the
+# docker group. No sudo is used anywhere.
 version: 1
 
 stages:
-  # Docker is required for the KAS/Yocto build container.
-  - name: install-docker
-    run: |
-      if ! command -v docker >/dev/null 2>&1; then
-        curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
-        if command -v sudo >/dev/null 2>&1; then
-          sudo sh /tmp/get-docker.sh
-        else
-          sh /tmp/get-docker.sh
-        fi
-      fi
-  # Build the KAS build container from docker/yocto/.
-  - name: docker-image
-    run: make kas-image
-  # Build the Yocto image inside the KAS container.
+  - name: setup
+    run: make setup
   - name: build
     run: make build

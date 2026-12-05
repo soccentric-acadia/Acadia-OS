@@ -164,7 +164,7 @@ KAS_ENV = \
 	KAS_BUILD_DIR=$(BUILD_DIR) \
 	DL_DIR=$(DL_DIR) \
 	SSTATE_DIR=$(SSTATE_DIR) \
-	KAS_SSH_DIR=$(HOME)/.ssh
+	$(if $(wildcard $(HOME)/.ssh),KAS_SSH_DIR=$(HOME)/.ssh)
 
 KAS_RUN = $(KAS_ENV) $(KAS_CONTAINER)
 
@@ -331,7 +331,13 @@ ensure-esdk-image: ## Run esdk-image chain only when image is absent
 # -----------------------------------------------------------------------------
 
 ## Build the Yocto image for the selected BOARD (default target)
-release-preflight: lint-release-sources check-production-capability ## Verify immutable sources and supported production board
+release-preflight: meta-checkout lint-release-sources check-production-capability ## Verify immutable sources and supported production board
+
+## Fetch the kas-pinned layers (kas checkout, inside the kas container) so the
+## preflight can inspect them on a fresh clone. No host git needed.
+.PHONY: meta-checkout
+meta-checkout: ensure-image kas-container-script
+	@[ -d meta/meta-acadia/.git ] || $(KAS_RUN) checkout $(KAS_CONFIG)
 
 build: release-preflight ensure-image kas-container-script ## Build Yocto SD card image for BOARD
 	@mkdir -p $(BUILD_DIR) $(DL_DIR) $(SSTATE_DIR)
@@ -889,3 +895,20 @@ help: ## Show this help
 	@printf '\n'
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z0-9_.\/-]+:.*?## / { printf "    \033[36m%-24s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 	@printf '\n'
+
+# Host prerequisites. Never uses sudo: Docker must already be installed and
+# the current user must be in the docker group. Everything else (buildx,
+# emulation, toolchains) is fetched through Docker into $$HOME.
+.PHONY: setup docker-install
+setup: docker-install ## Prepare host: Docker access, buildx, emulation (no sudo)
+	@docker buildx version >/dev/null 2>&1 || { \
+		echo "Installing docker buildx plugin into $$HOME/.docker/cli-plugins..."; \
+		mkdir -p "$$HOME/.docker/cli-plugins" && \
+		c=$$(docker create docker/buildx-bin /buildx) && \
+		docker cp "$$c:/buildx" "$$HOME/.docker/cli-plugins/docker-buildx" && \
+		docker rm "$$c" >/dev/null; }
+	@echo "Host is ready."
+
+docker-install: ## Verify Docker is installed and usable without sudo
+	@command -v docker >/dev/null 2>&1 || { echo "ERROR: Docker is not installed. Ask an admin to install it and add $$(id -un) to the docker group."; exit 1; }
+	@docker info >/dev/null 2>&1 || { echo "ERROR: cannot reach the Docker daemon as $$(id -un). Add this user to the docker group."; exit 1; }
