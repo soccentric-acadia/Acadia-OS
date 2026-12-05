@@ -10,7 +10,7 @@ repos:
     branch: master
     # OS-031: pinned — a build takes exactly this layer revision, never
     # whatever develop happens to be. Bump together with the layer commit.
-    commit: 150ebd4d73a17c15bd322f489517c1d616a2ce73
+    commit: 846ed6f1cbc752431f33f3d540fdafad77d2ed7d
     path: meta/meta-acadia
     layers:
       .:
