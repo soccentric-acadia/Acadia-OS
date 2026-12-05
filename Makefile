@@ -159,7 +159,11 @@ KAS_CONTAINER_URL  = https://raw.githubusercontent.com/siemens/kas/refs/tags/$(K
 
 # All KAS operations go through kas-container which handles Docker volume
 # mounts, UID/GID remapping, and build-dir env vars automatically.
+# Hosts without git: let kas-container still find the repo root.
+KAS_NOGIT = $(if $(shell command -v git 2>/dev/null),,PATH="$(CURDIR)/scripts/nogit:$$PATH" KAS_REPO_ROOT=$(CURDIR))
+
 KAS_ENV = \
+	$(KAS_NOGIT) \
 	KAS_CONTAINER_IMAGE=$(KAS_IMAGE) \
 	KAS_BUILD_DIR=$(BUILD_DIR) \
 	DL_DIR=$(DL_DIR) \
