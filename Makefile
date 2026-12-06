@@ -21,7 +21,9 @@ ESDK_IMAGE       ?= $(BOARD)-esdk:latest
 KAS_VERSION      ?= 4.5
 
 # Yocto image recipe built by build / sdk / esdk / rebuild-image targets
-IMAGE_TARGET     ?= acadia-image
+IMAGE_TARGET     ?= acadia-image-production acadia-image-ivv
+# Image that `make swu` packages (acadia-image-ivv for an IV&V update).
+SWU_IMAGE        ?= acadia-image-production
 
 # OTA package version.  If the user passes SWU_VERSION=… on the command
 # line, use it verbatim; otherwise default to the same timestamp as
@@ -345,13 +347,13 @@ meta-checkout: ensure-image kas-container-script
 
 build: release-preflight ensure-image kas-container-script ## Build Yocto SD card image for BOARD
 	@mkdir -p $(BUILD_DIR) $(DL_DIR) $(SSTATE_DIR)
-	$(KAS_RUN) build $(KAS_CONFIG)
+	$(KAS_RUN) build $(KAS_CONFIG) $(foreach t,$(IMAGE_TARGET),--target $(t))
 	@$(MAKE) --no-print-directory deploy-images DEPLOY_TS=$(DEPLOY_TS)
 
 ## Clean sstate for the image recipe then rebuild (use after adding packages)
 rebuild-image: release-preflight ensure-image kas-container-script ## cleansstate image recipe, then rebuild
 	$(KAS_RUN) shell $(KAS_CONFIG) -c "bitbake -c cleansstate $(IMAGE_TARGET)"
-	$(KAS_RUN) build $(KAS_CONFIG)
+	$(KAS_RUN) build $(KAS_CONFIG) $(foreach t,$(IMAGE_TARGET),--target $(t))
 	@$(MAKE) --no-print-directory deploy-images DEPLOY_TS=$(DEPLOY_TS)
 
 ## Interactive shell inside the KAS build container
@@ -418,7 +420,7 @@ swu: build ## Build .swu OTA package  [SWU_VERSION=YYYYMMDDHHMM]
 	    echo "  See SWU_KERNEL message above for resolution."; \
 	    exit 1; }
 	$(eval ROOTFS := $(shell find $(BUILD_DIR)/tmp/deploy/images/$(MACHINE) \
-	    -name "acadia-image-$(MACHINE)*.rootfs.ext4" \
+	    -name "$(SWU_IMAGE)-$(MACHINE)*.rootfs.ext4" \
 	    -o -name "core-image-full-cmdline-$(MACHINE)*.rootfs.ext4" 2>/dev/null \
 	    | sort -V | tail -1))
 	@test -n "$(ROOTFS)" || \

@@ -9,7 +9,9 @@ header:
   - repos/meta-acadia.yaml
 
 distro: poky
-target: acadia-image
+target:
+  - acadia-image-production
+  - acadia-image-ivv
 
 local_conf_header:
   # Private GitHub repos must be fetched over SSH only (protocol=ssh in the
