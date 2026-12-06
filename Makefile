@@ -172,6 +172,11 @@ KAS_ENV = \
 	SSTATE_DIR=$(SSTATE_DIR) \
 	$(if $(wildcard $(HOME)/.ssh),KAS_SSH_DIR=$(HOME)/.ssh)
 
+# kas refreshes the layer repos before building. Without --update it sees the
+# local clone's master branch, skips the fetch and silently builds whatever
+# layer commit it cloned first. Set KAS_UPDATE= to build offline.
+KAS_UPDATE ?= --update
+
 KAS_RUN = $(KAS_ENV) $(KAS_CONTAINER)
 
 # --- Internal helpers --------------------------------------------------------
@@ -252,7 +257,7 @@ sdk-image: ensure-image kas-container-script ## Full chain: SDK build → stage 
 	@mkdir -p $(BUILD_DIR) $(DL_DIR) $(SSTATE_DIR)
 	@echo ""
 	@echo "[1/4] Building Yocto SDK (bitbake populate_sdk) ..."
-	$(KAS_RUN) shell $(KAS_CONFIG) -c "bitbake -c populate_sdk $(IMAGE_TARGET)"
+	$(KAS_RUN) shell $(KAS_UPDATE) $(KAS_CONFIG) -c "bitbake -c populate_sdk $(IMAGE_TARGET)"
 	@echo ""
 	@echo "[2/4] Staging SDK installer into docker/sdk/ ..."
 	@_SDK_SH="$$(find $(BUILD_DIR)/tmp/deploy/sdk -maxdepth 1 \
@@ -290,7 +295,7 @@ esdk-image: ensure-image kas-container-script ## Full chain: eSDK build → stag
 	@mkdir -p $(BUILD_DIR) $(DL_DIR) $(SSTATE_DIR)
 	@echo ""
 	@echo "[1/4] Building Yocto eSDK (bitbake populate_sdk_ext) ..."
-	$(KAS_RUN) shell $(KAS_CONFIG) -c "bitbake -c populate_sdk_ext $(IMAGE_TARGET)"
+	$(KAS_RUN) shell $(KAS_UPDATE) $(KAS_CONFIG) -c "bitbake -c populate_sdk_ext $(IMAGE_TARGET)"
 	@echo ""
 	@echo "[2/4] Staging eSDK installer into docker/esdk/ ..."
 	@_ESDK_SH="$$(find $(BUILD_DIR)/tmp/deploy/sdk -maxdepth 1 \
@@ -347,13 +352,13 @@ meta-checkout: ensure-image kas-container-script
 
 build: release-preflight ensure-image kas-container-script ## Build Yocto SD card image for BOARD
 	@mkdir -p $(BUILD_DIR) $(DL_DIR) $(SSTATE_DIR)
-	$(KAS_RUN) build $(KAS_CONFIG) $(foreach t,$(IMAGE_TARGET),--target $(t))
+	$(KAS_RUN) build $(KAS_UPDATE) $(KAS_CONFIG) $(foreach t,$(IMAGE_TARGET),--target $(t))
 	@$(MAKE) --no-print-directory deploy-images DEPLOY_TS=$(DEPLOY_TS)
 
 ## Clean sstate for the image recipe then rebuild (use after adding packages)
 rebuild-image: release-preflight ensure-image kas-container-script ## cleansstate image recipe, then rebuild
 	$(KAS_RUN) shell $(KAS_CONFIG) -c "bitbake -c cleansstate $(IMAGE_TARGET)"
-	$(KAS_RUN) build $(KAS_CONFIG) $(foreach t,$(IMAGE_TARGET),--target $(t))
+	$(KAS_RUN) build $(KAS_UPDATE) $(KAS_CONFIG) $(foreach t,$(IMAGE_TARGET),--target $(t))
 	@$(MAKE) --no-print-directory deploy-images DEPLOY_TS=$(DEPLOY_TS)
 
 ## Interactive shell inside the KAS build container
@@ -369,21 +374,21 @@ test-wiring: ensure-image kas-container-script ## Bitbake-build just WebConfig +
 ## Use 'make sdk-image' to also build the SDK Docker image.
 sdk: ensure-image kas-container-script ## Build cross-toolchain SDK → deploy/sdk/
 	@mkdir -p $(BUILD_DIR) $(DL_DIR) $(SSTATE_DIR)
-	$(KAS_RUN) shell $(KAS_CONFIG) -c "bitbake -c populate_sdk $(IMAGE_TARGET)"
+	$(KAS_RUN) shell $(KAS_UPDATE) $(KAS_CONFIG) -c "bitbake -c populate_sdk $(IMAGE_TARGET)"
 	@$(MAKE) --no-print-directory deploy-sdk DEPLOY_TS=$(DEPLOY_TS)
 
 ## Build the extensible SDK installer and deploy it (no Docker image)
 ## Use 'make esdk-image' to also build the eSDK Docker image.
 esdk: ensure-image kas-container-script ## Build extensible SDK     → deploy/esdk/
 	@mkdir -p $(BUILD_DIR) $(DL_DIR) $(SSTATE_DIR)
-	$(KAS_RUN) shell $(KAS_CONFIG) -c "bitbake -c populate_sdk_ext $(IMAGE_TARGET)"
+	$(KAS_RUN) shell $(KAS_UPDATE) $(KAS_CONFIG) -c "bitbake -c populate_sdk_ext $(IMAGE_TARGET)"
 	@$(MAKE) --no-print-directory deploy-esdk DEPLOY_TS=$(DEPLOY_TS)
 
 ## OS-015: build with the cve-check overlay and copy the CVE report next to
 ## the image. Slow on a cold NVD cache — the scheduled CI job runs it.
 cve-check: ensure-image kas-container-script ## Build with cve-check; report -> deploy/images/BOARD_TS/
 	@mkdir -p $(BUILD_DIR) $(DL_DIR) $(SSTATE_DIR)
-	$(KAS_RUN) build $(KAS_CONFIG):kas/include/cve-check.yaml
+	$(KAS_RUN) build $(KAS_UPDATE) $(KAS_CONFIG):kas/include/cve-check.yaml
 	@$(MAKE) --no-print-directory deploy-images DEPLOY_TS=$(DEPLOY_TS)
 	@src="$(BUILD_DIR)/tmp/deploy/images/$(MACHINE)"; out="$(DEPLOY_DIR)/images/$(BOARD)_$(DEPLOY_TS)"; \
 	 rep="$$(ls "$$src"/$(IMAGE_TARGET)-$(MACHINE).rootfs.json 2>/dev/null | head -1)"; \
