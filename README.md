@@ -632,3 +632,12 @@ make clean        # removes build/ (~50–100 GB)
 make clean-all    # also removes downloads/ and sstate-cache/
 make clean-docker # removes Docker images
 ```
+
+## License
+
+Dual licensed.
+
+- **AGPL-3.0-only:** free for personal use, education, research and prototyping. You can also ship it if you publish your source as the [AGPL](LICENSE) requires.
+- **Production license:** for products that keep their source closed, contact info@soccentric.com.
+
+Third-party code in this repository keeps its own license.
