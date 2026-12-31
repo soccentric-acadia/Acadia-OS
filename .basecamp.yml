@@ -8,3 +8,8 @@ stages:
     run: make setup
   - name: build
     run: make build
+  - name: test
+    run: make test
+  - name: lint
+    run: make lint
+    allow_failure: true
