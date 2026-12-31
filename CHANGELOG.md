@@ -5,6 +5,7 @@ Notable changes to this repository, newest first.
 ## Unreleased
 
 - Add the proprietary license notice, contributing guide, security policy and this changelog.
+- kas: pin meta-acadia to the commit that ships modules.yaml and current Client/HAL SRCREVs (IVV-001)
 
 ## 2026-12-27
 
